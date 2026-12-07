@@ -15,10 +15,50 @@
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 
-// Custom Python exception for Stoolap errors.
-pyo3::create_exception!(stoolap, StoolapError, PyRuntimeError);
+/// The exception every Stoolap error is raised as.
+///
+/// `kind` is the engine's stable snake_case name for the error
+/// (`not_null_constraint`, `write_conflict`, `parse`, ...), or `driver`
+/// for an error the binding itself raised. `retryable` is true when the
+/// engine says the same statement may succeed if run again, as for a
+/// write conflict with another transaction.
+#[pyclass(extends = PyRuntimeError, name = "StoolapError", module = "stoolap")]
+pub struct StoolapError {
+    #[pyo3(get)]
+    message: String,
+    #[pyo3(get)]
+    kind: String,
+    #[pyo3(get)]
+    retryable: bool,
+}
 
-/// Convert a stoolap::Error into a PyErr.
+#[pymethods]
+impl StoolapError {
+    #[new]
+    #[pyo3(signature = (message, kind = "driver", retryable = false))]
+    fn new(message: String, kind: &str, retryable: bool) -> Self {
+        StoolapError {
+            message,
+            kind: kind.to_string(),
+            retryable,
+        }
+    }
+
+    fn __str__(&self) -> &str {
+        &self.message
+    }
+
+    fn __repr__(&self) -> String {
+        format!("StoolapError({:?}, kind={:?})", self.message, self.kind)
+    }
+}
+
+/// Convert a stoolap::Error into a PyErr carrying its kind and retryability.
 pub fn to_py(err: stoolap::Error) -> PyErr {
-    StoolapError::new_err(err.to_string())
+    PyErr::new::<StoolapError, _>((err.to_string(), err.kind(), err.is_retryable()))
+}
+
+/// An error raised by the binding itself, not by the engine.
+pub fn driver_err(message: &str) -> PyErr {
+    PyErr::new::<StoolapError, _>((message.to_string(), "driver", false))
 }

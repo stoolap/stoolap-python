@@ -149,7 +149,7 @@ await db.close()
 
 ## Error Handling
 
-All database errors raise `StoolapError`:
+All database errors raise `StoolapError`, a `RuntimeError` whose message is the engine's own. Two attributes let a program branch without parsing the text: `kind` is the engine's stable name for the error (`not_null_constraint`, `primary_key_constraint`, `unique_constraint`, `check_constraint_violation`, `write_conflict`, `parse`, `table_or_view_not_found`, ...; `driver` for an error raised by this binding), and `retryable` is `True` when running the same statement again may succeed, as after a write conflict with another transaction:
 
 ```python
 from stoolap import Database, StoolapError
@@ -158,8 +158,20 @@ db = Database.open(":memory:")
 try:
     db.query("SELECT * FROM nonexistent_table")
 except StoolapError as e:
-    print(f"Database error: {e}")
+    print(f"Database error: {e} (kind={e.kind})")
+
+try:
+    db.execute("UPDATE accounts SET balance = balance - 10 WHERE id = $1", [1])
+except StoolapError as e:
+    if e.retryable:   # another transaction holds the row; try again
+        ...
+    elif e.kind == "not_null_constraint":
+        ...
+    else:
+        raise
 ```
+
+A write another transaction's write is in the way of fails at once with `write_conflict`; it does not wait for that transaction. A commit over a primary key another transaction committed first fails with `primary_key_constraint`.
 
 ## Persistence
 
@@ -210,9 +222,11 @@ db = Database.open("file:///path/to/mydata?sync_mode=none&checkpoint_interval=12
 | `str` | `TEXT` | UTF-8 |
 | `bool` | `BOOLEAN` | |
 | `None` | `NULL` | |
-| `datetime.datetime` | `TIMESTAMP` | Converted to/from UTC |
+| `datetime.datetime` | `TIMESTAMP` | Converted to/from UTC; microsecond precision, years 1 to 9999 (see below) |
 | `dict` / `list` | `JSON` | Serialized via `json.dumps` |
 | `Vector` | `VECTOR(N)` | `list[float]` on output |
+
+A `TIMESTAMP` is returned as a timezone-aware UTC `datetime`. The engine stores years 0000 to 9999, with digits below a microsecond only from 1680-01-01 to 2254-01-01; Python's `datetime` holds microseconds and years 1 to 9999, so a stored nanosecond value is truncated to the microsecond (never rounded into the next second), a bound `datetime` carries microseconds, and a year-0000 value comes back as an ISO 8601 string. A naive `datetime` is taken as UTC.
 
 ## Vector Similarity Search
 
@@ -298,9 +312,13 @@ Stoolap is a full-featured embedded SQL database:
 - **Aggregation pushdown** to cold volume statistics (COUNT, SUM, MIN, MAX)
 - **Semantic query caching** with predicate subsumption
 
+## Upgrading
+
+stoolap-python 0.5.2 runs on Stoolap 0.5.2. A database directory opened by 0.5.2 does not open in 0.5.1 or earlier (the manifest moves to version 9, and each table's files move under a table id). Copy the directory before upgrading if you may need to go back, and do not run the `--reset-volumes --restore` that 0.5.1's error suggests on it. In-memory databases are not affected. The engine also answers some SQL differently than 0.5.1; the list is in the [Stoolap 0.5.2 release notes](https://github.com/stoolap/stoolap/releases/tag/v0.5.2) under "Changes to check before upgrading".
+
 ## Building from Source
 
-Requires [Rust](https://rustup.rs) (stable) and Python >= 3.9.
+Requires [Rust](https://rustup.rs) 1.89 or newer and Python >= 3.9.
 
 ```bash
 git clone https://github.com/stoolap/stoolap-python.git

@@ -51,10 +51,10 @@ impl Transaction {
         let mut guard = self
             .tx
             .lock()
-            .map_err(|_| crate::error::StoolapError::new_err("Transaction lock poisoned"))?;
+            .map_err(|_| crate::error::driver_err("Transaction lock poisoned"))?;
         let tx = guard
             .as_mut()
-            .ok_or_else(|| crate::error::StoolapError::new_err("Transaction is no longer active"))?;
+            .ok_or_else(|| crate::error::driver_err("Transaction is no longer active"))?;
         f(tx)
     }
 }
@@ -267,9 +267,9 @@ impl Transaction {
             let mut guard = self
                 .tx
                 .lock()
-                .map_err(|_| crate::error::StoolapError::new_err("Transaction lock poisoned"))?;
+                .map_err(|_| crate::error::driver_err("Transaction lock poisoned"))?;
             let tx = guard.as_mut().ok_or_else(|| {
-                crate::error::StoolapError::new_err("Transaction is no longer active")
+                crate::error::driver_err("Transaction is no longer active")
             })?;
             tx.commit().map_err(to_py)?;
             *guard = None;
@@ -286,7 +286,7 @@ impl Transaction {
             let mut guard = self
                 .tx
                 .lock()
-                .map_err(|_| crate::error::StoolapError::new_err("Transaction lock poisoned"))?;
+                .map_err(|_| crate::error::driver_err("Transaction lock poisoned"))?;
             if let Some(mut tx) = guard.take() {
                 tx.rollback().map_err(to_py)?;
             }
@@ -311,7 +311,7 @@ impl Transaction {
         let mut guard = self
             .tx
             .lock()
-            .map_err(|_| crate::error::StoolapError::new_err("Transaction lock poisoned"))?;
+            .map_err(|_| crate::error::driver_err("Transaction lock poisoned"))?;
 
         if let Some(mut tx) = guard.take() {
             if exc_type.is_some() {

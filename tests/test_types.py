@@ -116,6 +116,32 @@ def test_datetime_utc():
     db.close()
 
 
+def test_datetime_full_year_range():
+    """Years 1 to 9999 round-trip as datetime; digits below a microsecond are truncated."""
+    db = Database.open(":memory:")
+    db.exec("CREATE TABLE t_range (id INTEGER PRIMARY KEY, ts TIMESTAMP)")
+    bound = {
+        1: datetime(1, 1, 1, 0, 0, 0, tzinfo=timezone.utc),
+        2: datetime(1500, 6, 15, 12, 0, 0, 123456, tzinfo=timezone.utc),
+        3: datetime(9999, 12, 31, 23, 59, 59, 999999, tzinfo=timezone.utc),
+    }
+    for id_, dt in bound.items():
+        db.execute("INSERT INTO t_range VALUES ($1, $2)", [id_, dt])
+    for id_, dt in bound.items():
+        assert db.query_one("SELECT ts FROM t_range WHERE id = $1", [id_])["ts"] == dt
+
+    # A stored nanosecond value is read truncated to the microsecond, never rounded up.
+    db.execute("INSERT INTO t_range VALUES (4, '2024-01-02 03:04:05.999999999')")
+    assert db.query_one("SELECT ts FROM t_range WHERE id = 4")["ts"] == datetime(
+        2024, 1, 2, 3, 4, 5, 999999, tzinfo=timezone.utc
+    )
+
+    # Year 0000 exists in the engine but not in datetime: it comes back as ISO text.
+    db.execute("INSERT INTO t_range VALUES (5, '0000-01-01 00:00:00')")
+    assert db.query_one("SELECT ts FROM t_range WHERE id = 5")["ts"] == "0000-01-01T00:00:00Z"
+    db.close()
+
+
 def test_datetime_timezone_aware():
     """Timezone-aware datetime converted to UTC."""
     db = Database.open(":memory:")

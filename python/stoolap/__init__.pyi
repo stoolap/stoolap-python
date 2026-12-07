@@ -19,7 +19,11 @@ ParamSet = Union[List[Any], tuple]
 
 __all__: list[str]
 
-class StoolapError(RuntimeError): ...
+class StoolapError(RuntimeError):
+    message: str
+    kind: str
+    retryable: bool
+    def __init__(self, message: str, kind: str = "driver", retryable: bool = False) -> None: ...
 
 class Vector:
     def __init__(self, data: Sequence[float]) -> None: ...

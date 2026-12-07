@@ -388,12 +388,38 @@ dependencies = [
 ]
 
 [[package]]
-name = "lz4_flex"
-version = "0.13.0"
+name = "lz4rip"
+version = "0.12.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "db9a0d582c2874f68138a16ce1867e0ffde6c0bb0a0df85e1f36d04146db488a"
+checksum = "58795fc777f2aff00fb40e2b53c4664503141cfc47ffcb236475e9db1c157470"
 dependencies = [
- "twox-hash",
+ "lz4rip-core",
+ "lz4rip-decode",
+ "lz4rip-encode",
+]
+
+[[package]]
+name = "lz4rip-core"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c906b1ea9131b65d6f8140041729fd62cd6603fdac6ee72a3f57ff605afb28fc"
+
+[[package]]
+name = "lz4rip-decode"
+version = "0.11.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0972ce28f78ff39ac9c895d5c291f0a6569bd170cc6c8e464504ecb0401215a0"
+dependencies = [
+ "lz4rip-core",
+]
+
+[[package]]
+name = "lz4rip-encode"
+version = "0.10.25"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7c2bc50cc24c5cd25be947f1d6ce7561ae955a9c42a5ecdd8497e90e5f620324"
+dependencies = [
+ "lz4rip-core",
 ]
 
 [[package]]
@@ -809,9 +835,9 @@ checksum = "67b1b7a3b5fe4f1376887184045fcf45c69e92af734b7aaddc05fb777b6fbd03"
 
 [[package]]
 name = "stoolap"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0882476f585354fb4724001d370ca92aff8d4ce2502438726e0c50f982c3323e"
+checksum = "0b89ad7a9285063a05c0a8f9542cddbf1df7da02f2d01b78fdc0c0b66324114b"
 dependencies = [
  "ahash",
  "chrono",
@@ -822,7 +848,7 @@ dependencies = [
  "hashbrown",
  "libc",
  "lru",
- "lz4_flex",
+ "lz4rip",
  "md-5",
  "memchr",
  "parking_lot",
@@ -830,6 +856,7 @@ dependencies = [
  "rand",
  "rayon",
  "regex",
+ "regex-automata",
  "roaring",
  "serde",
  "serde_json",
@@ -857,7 +884,7 @@ dependencies = [
 
 [[package]]
 name = "stoolap-python"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "chrono",
  "pyo3",
@@ -900,12 +927,6 @@ dependencies = [
  "quote",
  "syn",
 ]
-
-[[package]]
-name = "twox-hash"
-version = "2.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ea3136b675547379c4bd395ca6b938e5ad3c3d20fad76e7fe85f9e0d011419c"
 
 [[package]]
 name = "typenum"
