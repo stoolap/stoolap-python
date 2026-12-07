@@ -96,7 +96,7 @@ with db.begin() as tx:
 # Manual control
 tx = db.begin()
 try:
-    tx.execute("INSERT INTO users (id, name) VALUES ($1, $2)", [1, "Alice"])
+    tx.execute("INSERT INTO users (id, name) VALUES ($1, $2)", [3, "Charlie"])
     tx.commit()
 except:
     tx.rollback()
@@ -160,6 +160,8 @@ try:
 except StoolapError as e:
     print(f"Database error: {e} (kind={e.kind})")
 
+db.exec("CREATE TABLE accounts (id INTEGER PRIMARY KEY, balance INTEGER NOT NULL)")
+db.execute("INSERT INTO accounts VALUES ($1, $2)", [1, 100])
 try:
     db.execute("UPDATE accounts SET balance = balance - 10 WHERE id = $1", [1])
 except StoolapError as e:
@@ -190,6 +192,7 @@ Pass options as query parameters in the DSN:
 ```python
 # Max durability
 db = Database.open("file:///path/to/mydata?sync_mode=full")
+db.close()  # one process holds a database at a time; close before reopening
 
 # Max throughput (less durable)
 db = Database.open("file:///path/to/mydata?sync_mode=none&checkpoint_interval=120")
